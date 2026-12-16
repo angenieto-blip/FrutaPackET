@@ -47,4 +47,31 @@ public class AgricultorDAO {
             return ps.executeUpdate() > 0;
         }
     }
+
+    public boolean actualizar(Agricultor agricultor) throws SQLException {
+        String sql = "UPDATE agricultor SET rut = ?, nombre = ?, comuna = ?, telefono = ? WHERE id_agricultor = ?";
+
+        try (Connection con = ConexionBD.obtenerConexion();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+
+            ps.setString(1, agricultor.getRut());
+            ps.setString(2, agricultor.getNombre());
+            ps.setString(3, agricultor.getComuna());
+            ps.setString(4, agricultor.getTelefono());
+            ps.setInt(5, agricultor.getIdAgricultor());
+
+            return ps.executeUpdate() > 0;
+        }
+    }
+
+    public boolean eliminar(int idAgricultor) throws SQLException {
+        String sql = "DELETE FROM agricultor WHERE id_agricultor = ?";
+
+        try (Connection con = ConexionBD.obtenerConexion();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+
+            ps.setInt(1, idAgricultor);
+            return ps.executeUpdate() > 0;
+        }
+    }
 }
