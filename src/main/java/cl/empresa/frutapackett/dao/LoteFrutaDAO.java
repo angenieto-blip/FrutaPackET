@@ -22,40 +22,68 @@ public class LoteFrutaDAO {
              ResultSet rs = ps.executeQuery()) {
 
             while (rs.next()) {
-                Agricultor agr = new Agricultor(
-                        rs.getInt("id_agricultor"),
-                        rs.getString("rut"),
-                        rs.getString("nombre_agricultor"),
-                        rs.getString("comuna"),
-                        rs.getString("telefono")
-                );
-
-                String codigo = rs.getString("codigo_lote");
-                LocalDate fecha = rs.getDate("fecha_ingreso").toLocalDate();
-                int idTipo = rs.getInt("id_tipo");
-                double peso = rs.getDouble("peso_kg");
-                String calibre = rs.getString("calibre");
-                String estado = rs.getString("estado");
-                boolean sag = rs.getBoolean("certificado_sag");
-
-                LoteFruta lote = null;
-                if (idTipo == 1) {
-                    lote = new Manzana(codigo, fecha, agr, peso, calibre, estado, sag,
-                            rs.getString("variedad_manzana"), rs.getBoolean("encerado_manzana"));
-                } else if (idTipo == 2) {
-                    lote = new Pera(codigo, fecha, agr, peso, calibre, estado, sag,
-                            rs.getDouble("firmeza_pera"), rs.getBoolean("atmosfera_pera"));
-                } else if (idTipo == 3) {
-                    lote = new Cereza(codigo, fecha, agr, peso, calibre, estado, sag,
-                            rs.getDouble("brix_cereza"), rs.getString("embalaje_cereza"));
-                }
-
+                LoteFruta lote = mapearLote(rs);
                 if (lote != null) {
                     lista.add(lote);
                 }
             }
         }
         return lista;
+    }
+
+    public List<LoteFruta> listarPorEstado(String estado) throws SQLException {
+        List<LoteFruta> lista = new ArrayList<>();
+        String sql = "SELECT l.*, t.nombre_tipo, a.rut, a.nombre AS nombre_agricultor, a.comuna, a.telefono " +
+                "FROM lote_fruta l " +
+                "INNER JOIN tipo_fruta t ON l.id_tipo = t.id_tipo " +
+                "INNER JOIN agricultor a ON l.id_agricultor = a.id_agricultor " +
+                "WHERE l.estado = ? " +
+                "ORDER BY l.codigo_lote ASC";
+
+        try (Connection con = ConexionBD.obtenerConexion();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+
+            ps.setString(1, estado);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    LoteFruta lote = mapearLote(rs);
+                    if (lote != null) {
+                        lista.add(lote);
+                    }
+                }
+            }
+        }
+        return lista;
+    }
+
+    private LoteFruta mapearLote(ResultSet rs) throws SQLException {
+        Agricultor agr = new Agricultor(
+                rs.getInt("id_agricultor"),
+                rs.getString("rut"),
+                rs.getString("nombre_agricultor"),
+                rs.getString("comuna"),
+                rs.getString("telefono")
+        );
+
+        String codigo = rs.getString("codigo_lote");
+        LocalDate fecha = rs.getDate("fecha_ingreso").toLocalDate();
+        int idTipo = rs.getInt("id_tipo");
+        double peso = rs.getDouble("peso_kg");
+        String calibre = rs.getString("calibre");
+        String estado = rs.getString("estado");
+        boolean sag = rs.getBoolean("certificado_sag");
+
+        if (idTipo == 1) {
+            return new Manzana(codigo, fecha, agr, peso, calibre, estado, sag,
+                    rs.getString("variedad_manzana"), rs.getBoolean("encerado_manzana"));
+        } else if (idTipo == 2) {
+            return new Pera(codigo, fecha, agr, peso, calibre, estado, sag,
+                    rs.getDouble("firmeza_pera"), rs.getBoolean("atmosfera_pera"));
+        } else if (idTipo == 3) {
+            return new Cereza(codigo, fecha, agr, peso, calibre, estado, sag,
+                    rs.getDouble("brix_cereza"), rs.getString("embalaje_cereza"));
+        }
+        return null;
     }
 
     public boolean insertar(LoteFruta lote) throws SQLException {
