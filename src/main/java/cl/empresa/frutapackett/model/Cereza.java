@@ -3,24 +3,42 @@ package cl.empresa.frutapackett.model;
 import java.time.LocalDate;
 
 public class Cereza extends LoteFruta {
-    private double gradosBrix;
+    private double brixCereza;
+    private String embalajeCereza;
 
-    public Cereza(int idLote, String codigoLote, String variedad, double kilosNetos,
-                  String calibre, LocalDate fechaCosecha, String estado,
-                  Agricultor agricultor, double gradosBrix) {
-        super(idLote, codigoLote, variedad, kilosNetos, calibre, fechaCosecha, estado, agricultor);
-        setGradosBrix(gradosBrix);
+    public Cereza(String codigoLote, LocalDate fechaIngreso, Agricultor agricultor,
+                  double pesoKg, String calibre, String estado, boolean certificadoSag,
+                  double brixCereza, String embalajeCereza) {
+        super(codigoLote, fechaIngreso, agricultor, pesoKg, calibre, estado, certificadoSag);
+        setBrixCereza(brixCereza);
+        setEmbalajeCereza(embalajeCereza);
     }
 
-    public double getGradosBrix() {
-        return gradosBrix;
+    public double getBrixCereza() {
+        return brixCereza;
     }
 
-    public void setGradosBrix(double gradosBrix) {
-        if (gradosBrix <= 0) {
+    public void setBrixCereza(double brixCereza) {
+        if (brixCereza <= 0) {
             throw new IllegalArgumentException("Los grados Brix deben ser mayores a 0.");
         }
-        this.gradosBrix = gradosBrix;
+        this.brixCereza = brixCereza;
+    }
+
+    public String getEmbalajeCereza() {
+        return embalajeCereza;
+    }
+
+    public void setEmbalajeCereza(String embalajeCereza) {
+        if (embalajeCereza == null || embalajeCereza.trim().isEmpty()) {
+            throw new IllegalArgumentException("El tipo de embalaje de cereza es obligatorio.");
+        }
+        this.embalajeCereza = embalajeCereza.trim();
+    }
+
+    @Override
+    public int getIdTipo() {
+        return 3;
     }
 
     @Override
@@ -35,11 +53,12 @@ public class Cereza extends LoteFruta {
 
     @Override
     public double calcularCostoPacking() {
-        return getKilosNetos() * 450.0;
+        double tarifa = "Aéreo".equalsIgnoreCase(embalajeCereza) ? 500.0 : 420.0;
+        return getPesoKg() * tarifa;
     }
 
     @Override
     public boolean cumpleRequisitosExportacion() {
-        return gradosBrix >= 17.0 && !getCalibre().equalsIgnoreCase("L");
+        return isCertificadoSag() && brixCereza >= 17.0 && !"M".equals(getCalibre());
     }
 }

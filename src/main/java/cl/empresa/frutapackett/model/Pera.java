@@ -3,24 +3,39 @@ package cl.empresa.frutapackett.model;
 import java.time.LocalDate;
 
 public class Pera extends LoteFruta {
-    private double firmezaLibras;
+    private double firmezaPera;
+    private boolean atmosferaPera;
 
-    public Pera(int idLote, String codigoLote, String variedad, double kilosNetos,
-                String calibre, LocalDate fechaCosecha, String estado,
-                Agricultor agricultor, double firmezaLibras) {
-        super(idLote, codigoLote, variedad, kilosNetos, calibre, fechaCosecha, estado, agricultor);
-        setFirmezaLibras(firmezaLibras);
+    public Pera(String codigoLote, LocalDate fechaIngreso, Agricultor agricultor,
+                double pesoKg, String calibre, String estado, boolean certificadoSag,
+                double firmezaPera, boolean atmosferaPera) {
+        super(codigoLote, fechaIngreso, agricultor, pesoKg, calibre, estado, certificadoSag);
+        setFirmezaPera(firmezaPera);
+        this.atmosferaPera = atmosferaPera;
     }
 
-    public double getFirmezaLibras() {
-        return firmezaLibras;
+    public double getFirmezaPera() {
+        return firmezaPera;
     }
 
-    public void setFirmezaLibras(double firmezaLibras) {
-        if (firmezaLibras <= 0) {
-            throw new IllegalArgumentException("La firmeza en libras debe ser mayor a 0.");
+    public void setFirmezaPera(double firmezaPera) {
+        if (firmezaPera <= 0) {
+            throw new IllegalArgumentException("La firmeza de la pera debe ser mayor a 0.");
         }
-        this.firmezaLibras = firmezaLibras;
+        this.firmezaPera = firmezaPera;
+    }
+
+    public boolean isAtmosferaPera() {
+        return atmosferaPera;
+    }
+
+    public void setAtmosferaPera(boolean atmosferaPera) {
+        this.atmosferaPera = atmosferaPera;
+    }
+
+    @Override
+    public int getIdTipo() {
+        return 2;
     }
 
     @Override
@@ -35,11 +50,12 @@ public class Pera extends LoteFruta {
 
     @Override
     public double calcularCostoPacking() {
-        return getKilosNetos() * 200.0;
+        double tarifa = atmosferaPera ? 240.0 : 200.0;
+        return getPesoKg() * tarifa;
     }
 
     @Override
     public boolean cumpleRequisitosExportacion() {
-        return firmezaLibras >= 12.0 && getKilosNetos() >= 150.0;
+        return isCertificadoSag() && firmezaPera >= 12.0;
     }
 }

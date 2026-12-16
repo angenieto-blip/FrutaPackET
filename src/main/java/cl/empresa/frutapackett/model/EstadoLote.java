@@ -1,8 +1,8 @@
 package cl.empresa.frutapackett.model;
 
 public interface EstadoLote {
-    String RECEPCIONADO = "Recepcionado";
-    String EN_PACKING = "En Packing";
-    String FRIGORIFICO = "Frigorífico";
-    String DESPACHADO = "Despachado";
+    String RECEPCIONADO = "RECEPCIONADO";
+    String EN_PACKING = "EN_PACKING";
+    String FRIGORIFICO = "FRIGORIFICO";
+    String DESPACHADO = "DESPACHADO";
 }

@@ -3,50 +3,41 @@ package cl.empresa.frutapackett.model;
 import java.time.LocalDate;
 
 public abstract class LoteFruta implements Exportable {
-    private int idLote;
     private String codigoLote;
-    private String variedad;
-    private double kilosNetos;
-    private String calibre;
-    private LocalDate fechaCosecha;
-    private String estado;
+    private LocalDate fechaIngreso;
     private Agricultor agricultor;
+    private double pesoKg;
+    private String calibre;
+    private String estado;
+    private boolean certificadoSag;
 
-    public LoteFruta(int idLote, String codigoLote, String variedad, double kilosNetos,
-                     String calibre, LocalDate fechaCosecha, String estado, Agricultor agricultor) {
-        this.idLote = idLote;
+    public LoteFruta(String codigoLote, LocalDate fechaIngreso, Agricultor agricultor,
+                     double pesoKg, String calibre, String estado, boolean certificadoSag) {
         setCodigoLote(codigoLote);
-        setVariedad(variedad);
-        setKilosNetos(kilosNetos);
-        setCalibre(calibre);
-        setFechaCosecha(fechaCosecha);
-        setEstado(estado);
+        setFechaIngreso(fechaIngreso);
         setAgricultor(agricultor);
+        setPesoKg(pesoKg);
+        setCalibre(calibre);
+        setEstado(estado);
+        this.certificadoSag = certificadoSag;
     }
 
+    public abstract int getIdTipo();
     public abstract String getTipoFruta();
     public abstract double getTemperaturaIdeal();
 
     public boolean avanzarEstado() {
-        if (EstadoLote.RECEPCIONADO.equals(this.estado)) {
+        if (EstadoLote.RECEPCIONADO.equalsIgnoreCase(this.estado)) {
             this.estado = EstadoLote.EN_PACKING;
             return true;
-        } else if (EstadoLote.EN_PACKING.equals(this.estado)) {
+        } else if (EstadoLote.EN_PACKING.equalsIgnoreCase(this.estado)) {
             this.estado = EstadoLote.FRIGORIFICO;
             return true;
-        } else if (EstadoLote.FRIGORIFICO.equals(this.estado)) {
+        } else if (EstadoLote.FRIGORIFICO.equalsIgnoreCase(this.estado)) {
             this.estado = EstadoLote.DESPACHADO;
             return true;
         }
         return false;
-    }
-
-    public int getIdLote() {
-        return idLote;
-    }
-
-    public void setIdLote(int idLote) {
-        this.idLote = idLote;
     }
 
     public String getCodigoLote() {
@@ -60,26 +51,37 @@ public abstract class LoteFruta implements Exportable {
         this.codigoLote = codigoLote.trim().toUpperCase();
     }
 
-    public String getVariedad() {
-        return variedad;
+    public LocalDate getFechaIngreso() {
+        return fechaIngreso;
     }
 
-    public void setVariedad(String variedad) {
-        if (variedad == null || variedad.trim().isEmpty()) {
-            throw new IllegalArgumentException("La variedad es obligatoria.");
+    public void setFechaIngreso(LocalDate fechaIngreso) {
+        if (fechaIngreso == null || fechaIngreso.isAfter(LocalDate.now())) {
+            throw new IllegalArgumentException("La fecha de ingreso no puede ser futura.");
         }
-        this.variedad = variedad.trim();
+        this.fechaIngreso = fechaIngreso;
     }
 
-    public double getKilosNetos() {
-        return kilosNetos;
+    public Agricultor getAgricultor() {
+        return agricultor;
     }
 
-    public void setKilosNetos(double kilosNetos) {
-        if (kilosNetos <= 0) {
-            throw new IllegalArgumentException("Los kilos netos deben ser mayores a 0.");
+    public void setAgricultor(Agricultor agricultor) {
+        if (agricultor == null) {
+            throw new IllegalArgumentException("Debe seleccionar un agricultor.");
         }
-        this.kilosNetos = kilosNetos;
+        this.agricultor = agricultor;
+    }
+
+    public double getPesoKg() {
+        return pesoKg;
+    }
+
+    public void setPesoKg(double pesoKg) {
+        if (pesoKg < 50 || pesoKg > 25000) {
+            throw new IllegalArgumentException("El peso debe estar entre 50 y 25.000 kg.");
+        }
+        this.pesoKg = pesoKg;
     }
 
     public String getCalibre() {
@@ -87,21 +89,10 @@ public abstract class LoteFruta implements Exportable {
     }
 
     public void setCalibre(String calibre) {
-        if (calibre == null || calibre.trim().isEmpty()) {
-            throw new IllegalArgumentException("El calibre es obligatorio.");
+        if (!"XL".equals(calibre) && !"L".equals(calibre) && !"M".equals(calibre)) {
+            throw new IllegalArgumentException("El calibre debe ser XL, L o M.");
         }
-        this.calibre = calibre.trim();
-    }
-
-    public LocalDate getFechaCosecha() {
-        return fechaCosecha;
-    }
-
-    public void setFechaCosecha(LocalDate fechaCosecha) {
-        if (fechaCosecha == null || fechaCosecha.isAfter(LocalDate.now())) {
-            throw new IllegalArgumentException("La fecha de cosecha no puede ser futura.");
-        }
-        this.fechaCosecha = fechaCosecha;
+        this.calibre = calibre;
     }
 
     public String getEstado() {
@@ -112,24 +103,22 @@ public abstract class LoteFruta implements Exportable {
         if (estado == null || estado.trim().isEmpty()) {
             this.estado = EstadoLote.RECEPCIONADO;
         } else {
-            this.estado = estado;
+            this.estado = estado.toUpperCase();
         }
     }
 
-    public Agricultor getAgricultor() {
-        return agricultor;
+    public boolean isCertificadoSag() {
+        return certificadoSag;
     }
 
-    public void setAgricultor(Agricultor agricultor) {
-        if (agricultor == null) {
-            throw new IllegalArgumentException("El lote debe tener un agricultor asignado.");
-        }
-        this.agricultor = agricultor;
+    public void setCertificadoSag(boolean certificadoSag) {
+        this.certificadoSag = certificadoSag;
     }
 
     @Override
     public String generarEtiquetaDespacho() {
-        return "LOTE: " + codigoLote + " | " + getTipoFruta() + " (" + variedad + ") | " +
-                kilosNetos + " kg | Temp: " + getTemperaturaIdeal() + "°C | Productor: " + agricultor.getNombre();
+        return "LOTE: " + codigoLote + " | " + getTipoFruta() + " | Calibre: " + calibre +
+                " | " + pesoKg + " kg | SAG: " + (certificadoSag ? "Sí" : "No") +
+                " | Temp: " + getTemperaturaIdeal() + "°C | Productor: " + agricultor.getNombre();
     }
 }

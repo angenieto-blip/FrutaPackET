@@ -3,21 +3,39 @@ package cl.empresa.frutapackett.model;
 import java.time.LocalDate;
 
 public class Manzana extends LoteFruta {
-    private boolean encerada;
+    private String variedadManzana;
+    private boolean enceradoManzana;
 
-    public Manzana(int idLote, String codigoLote, String variedad, double kilosNetos,
-                   String calibre, LocalDate fechaCosecha, String estado,
-                   Agricultor agricultor, boolean encerada) {
-        super(idLote, codigoLote, variedad, kilosNetos, calibre, fechaCosecha, estado, agricultor);
-        this.encerada = encerada;
+    public Manzana(String codigoLote, LocalDate fechaIngreso, Agricultor agricultor,
+                   double pesoKg, String calibre, String estado, boolean certificadoSag,
+                   String variedadManzana, boolean enceradoManzana) {
+        super(codigoLote, fechaIngreso, agricultor, pesoKg, calibre, estado, certificadoSag);
+        setVariedadManzana(variedadManzana);
+        this.enceradoManzana = enceradoManzana;
     }
 
-    public boolean isEncerada() {
-        return encerada;
+    public String getVariedadManzana() {
+        return variedadManzana;
     }
 
-    public void setEncerada(boolean encerada) {
-        this.encerada = encerada;
+    public void setVariedadManzana(String variedadManzana) {
+        if (variedadManzana == null || variedadManzana.trim().isEmpty()) {
+            throw new IllegalArgumentException("La variedad de manzana es obligatoria.");
+        }
+        this.variedadManzana = variedadManzana.trim();
+    }
+
+    public boolean isEnceradoManzana() {
+        return enceradoManzana;
+    }
+
+    public void setEnceradoManzana(boolean enceradoManzana) {
+        this.enceradoManzana = enceradoManzana;
+    }
+
+    @Override
+    public int getIdTipo() {
+        return 1;
     }
 
     @Override
@@ -32,15 +50,12 @@ public class Manzana extends LoteFruta {
 
     @Override
     public double calcularCostoPacking() {
-        double tarifaPorKilo = 180.0;
-        if (encerada) {
-            tarifaPorKilo = 220.0;
-        }
-        return getKilosNetos() * tarifaPorKilo;
+        double tarifa = enceradoManzana ? 220.0 : 180.0;
+        return getPesoKg() * tarifa;
     }
 
     @Override
     public boolean cumpleRequisitosExportacion() {
-        return getKilosNetos() >= 200.0 && !getCalibre().equalsIgnoreCase("Descarte");
+        return isCertificadoSag() && getPesoKg() >= 200.0;
     }
 }

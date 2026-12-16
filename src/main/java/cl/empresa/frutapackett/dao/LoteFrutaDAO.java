@@ -11,10 +11,11 @@ public class LoteFrutaDAO {
 
     public List<LoteFruta> listarTodos() throws SQLException {
         List<LoteFruta> lista = new ArrayList<>();
-        String sql = "SELECT l.*, a.rut, a.nombre AS nombre_agricultor, a.comuna, a.telefono " +
+        String sql = "SELECT l.*, t.nombre_tipo, a.rut, a.nombre AS nombre_agricultor, a.comuna, a.telefono " +
                 "FROM lote_fruta l " +
+                "INNER JOIN tipo_fruta t ON l.id_tipo = t.id_tipo " +
                 "INNER JOIN agricultor a ON l.id_agricultor = a.id_agricultor " +
-                "ORDER BY l.id_lote DESC";
+                "ORDER BY l.codigo_lote ASC";
 
         try (Connection con = ConexionBD.obtenerConexion();
              PreparedStatement ps = con.prepareStatement(sql);
@@ -29,22 +30,24 @@ public class LoteFrutaDAO {
                         rs.getString("telefono")
                 );
 
-                int idLote = rs.getInt("id_lote");
                 String codigo = rs.getString("codigo_lote");
-                String tipo = rs.getString("tipo_fruta");
-                String variedad = rs.getString("variedad");
-                double kilos = rs.getDouble("kilos_netos");
+                LocalDate fecha = rs.getDate("fecha_ingreso").toLocalDate();
+                int idTipo = rs.getInt("id_tipo");
+                double peso = rs.getDouble("peso_kg");
                 String calibre = rs.getString("calibre");
-                LocalDate fecha = rs.getDate("fecha_cosecha").toLocalDate();
                 String estado = rs.getString("estado");
+                boolean sag = rs.getBoolean("certificado_sag");
 
                 LoteFruta lote = null;
-                if ("Manzana".equalsIgnoreCase(tipo)) {
-                    lote = new Manzana(idLote, codigo, variedad, kilos, calibre, fecha, estado, agr, rs.getBoolean("encerada"));
-                } else if ("Pera".equalsIgnoreCase(tipo)) {
-                    lote = new Pera(idLote, codigo, variedad, kilos, calibre, fecha, estado, agr, rs.getDouble("firmeza_libras"));
-                } else if ("Cereza".equalsIgnoreCase(tipo)) {
-                    lote = new Cereza(idLote, codigo, variedad, kilos, calibre, fecha, estado, agr, rs.getDouble("grados_brix"));
+                if (idTipo == 1) {
+                    lote = new Manzana(codigo, fecha, agr, peso, calibre, estado, sag,
+                            rs.getString("variedad_manzana"), rs.getBoolean("encerado_manzana"));
+                } else if (idTipo == 2) {
+                    lote = new Pera(codigo, fecha, agr, peso, calibre, estado, sag,
+                            rs.getDouble("firmeza_pera"), rs.getBoolean("atmosfera_pera"));
+                } else if (idTipo == 3) {
+                    lote = new Cereza(codigo, fecha, agr, peso, calibre, estado, sag,
+                            rs.getDouble("brix_cereza"), rs.getString("embalaje_cereza"));
                 }
 
                 if (lote != null) {
@@ -56,59 +59,72 @@ public class LoteFrutaDAO {
     }
 
     public boolean insertar(LoteFruta lote) throws SQLException {
-        String sql = "INSERT INTO lote_fruta (codigo_lote, tipo_fruta, variedad, kilos_netos, calibre, " +
-                "fecha_cosecha, estado, id_agricultor, encerada, firmeza_libras, grados_brix) " +
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO lote_fruta (codigo_lote, fecha_ingreso, id_tipo, id_agricultor, " +
+                "peso_kg, calibre, estado, certificado_sag, variedad_manzana, encerado_manzana, " +
+                "firmeza_pera, atmosfera_pera, brix_cereza, embalaje_cereza) " +
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
         try (Connection con = ConexionBD.obtenerConexion();
              PreparedStatement ps = con.prepareStatement(sql)) {
 
             ps.setString(1, lote.getCodigoLote());
-            ps.setString(2, lote.getTipoFruta());
-            ps.setString(3, lote.getVariedad());
-            ps.setDouble(4, lote.getKilosNetos());
-            ps.setString(5, lote.getCalibre());
-            ps.setDate(6, Date.valueOf(lote.getFechaCosecha()));
+            ps.setDate(2, Date.valueOf(lote.getFechaIngreso()));
+            ps.setInt(3, lote.getIdTipo());
+            ps.setInt(4, lote.getAgricultor().getIdAgricultor());
+            ps.setDouble(5, lote.getPesoKg());
+            ps.setString(6, lote.getCalibre());
             ps.setString(7, lote.getEstado());
-            ps.setInt(8, lote.getAgricultor().getIdAgricultor());
+            ps.setBoolean(8, lote.isCertificadoSag());
 
             if (lote instanceof Manzana) {
-                ps.setBoolean(9, ((Manzana) lote).isEncerada());
-                ps.setNull(10, Types.DECIMAL);
+                Manzana m = (Manzana) lote;
+                ps.setString(9, m.getVariedadManzana());
+                ps.setBoolean(10, m.isEnceradoManzana());
                 ps.setNull(11, Types.DECIMAL);
+                ps.setNull(12, Types.BOOLEAN);
+                ps.setNull(13, Types.DECIMAL);
+                ps.setNull(14, Types.VARCHAR);
             } else if (lote instanceof Pera) {
-                ps.setNull(9, Types.BOOLEAN);
-                ps.setDouble(10, ((Pera) lote).getFirmezaLibras());
-                ps.setNull(11, Types.DECIMAL);
+                Pera p = (Pera) lote;
+                ps.setNull(9, Types.VARCHAR);
+                ps.setNull(10, Types.BOOLEAN);
+                ps.setDouble(11, p.getFirmezaPera());
+                ps.setBoolean(12, p.isAtmosferaPera());
+                ps.setNull(13, Types.DECIMAL);
+                ps.setNull(14, Types.VARCHAR);
             } else if (lote instanceof Cereza) {
-                ps.setNull(9, Types.BOOLEAN);
-                ps.setNull(10, Types.DECIMAL);
-                ps.setDouble(11, ((Cereza) lote).getGradosBrix());
+                Cereza c = (Cereza) lote;
+                ps.setNull(9, Types.VARCHAR);
+                ps.setNull(10, Types.BOOLEAN);
+                ps.setNull(11, Types.DECIMAL);
+                ps.setNull(12, Types.BOOLEAN);
+                ps.setDouble(13, c.getBrixCereza());
+                ps.setString(14, c.getEmbalajeCereza());
             }
 
             return ps.executeUpdate() > 0;
         }
     }
 
-    public boolean actualizarEstado(int idLote, String nuevoEstado) throws SQLException {
-        String sql = "UPDATE lote_fruta SET estado = ? WHERE id_lote = ?";
+    public boolean actualizarEstado(String codigoLote, String nuevoEstado) throws SQLException {
+        String sql = "UPDATE lote_fruta SET estado = ? WHERE codigo_lote = ?";
 
         try (Connection con = ConexionBD.obtenerConexion();
              PreparedStatement ps = con.prepareStatement(sql)) {
 
             ps.setString(1, nuevoEstado);
-            ps.setInt(2, idLote);
+            ps.setString(2, codigoLote);
             return ps.executeUpdate() > 0;
         }
     }
 
-    public boolean eliminar(int idLote) throws SQLException {
-        String sql = "DELETE FROM lote_fruta WHERE id_lote = ?";
+    public boolean eliminar(String codigoLote) throws SQLException {
+        String sql = "DELETE FROM lote_fruta WHERE codigo_lote = ?";
 
         try (Connection con = ConexionBD.obtenerConexion();
              PreparedStatement ps = con.prepareStatement(sql)) {
 
-            ps.setInt(1, idLote);
+            ps.setString(1, codigoLote);
             return ps.executeUpdate() > 0;
         }
     }
