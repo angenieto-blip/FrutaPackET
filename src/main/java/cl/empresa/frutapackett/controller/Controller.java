@@ -1,6 +1,7 @@
 package cl.empresa.frutapackett.controller;
 
 import cl.empresa.frutapackett.dao.AgricultorDAO;
+import cl.empresa.frutapackett.dao.EmpleadoDAO;
 import cl.empresa.frutapackett.dao.LoteFrutaDAO;
 import cl.empresa.frutapackett.model.*;
 import javafx.beans.property.SimpleDoubleProperty;
@@ -29,6 +30,7 @@ public class Controller {
     @FXML private Label lblExtra2Texto;
     @FXML private TextField txtExtra2Texto;
 
+    @FXML private ComboBox<String> cmbFiltroEstado;
     @FXML private TableView<LoteFruta> tblLotes;
     @FXML private TableColumn<LoteFruta, String> colCodigo;
     @FXML private TableColumn<LoteFruta, String> colFruta;
@@ -39,7 +41,7 @@ public class Controller {
     @FXML private TableColumn<LoteFruta, Number> colCosto;
     @FXML private Label lblResumen;
 
-    // --- PESTAÑA 2: AGRICULTORES ---
+    // --- PESTAÑA 2: EMPRESAS / AGRICULTORES (SOLO REGISTRO Y CONSULTA) ---
     @FXML private TextField txtRutAgr;
     @FXML private TextField txtNombreAgr;
     @FXML private TextField txtComunaAgr;
@@ -51,19 +53,38 @@ public class Controller {
     @FXML private TableColumn<Agricultor, String> colComunaAgr;
     @FXML private TableColumn<Agricultor, String> colTelefonoAgr;
 
+    // --- PESTAÑA 3: EMPLEADOS (EDICIÓN EXCLUSIVA DE CARGO) ---
+    @FXML private TextField txtRutEmp;
+    @FXML private TextField txtNombreEmp;
+    @FXML private ComboBox<String> cmbCargoEmp;
+    @FXML private Label lblEmpleadoSeleccionado;
+    @FXML private ComboBox<String> cmbNuevoCargo;
+    @FXML private TableView<Empleado> tblEmpleados;
+    @FXML private TableColumn<Empleado, Number> colIdEmp;
+    @FXML private TableColumn<Empleado, String> colRutEmp;
+    @FXML private TableColumn<Empleado, String> colNombreEmp;
+    @FXML private TableColumn<Empleado, String> colCargoEmp;
+
     private final AgricultorDAO agricultorDAO = new AgricultorDAO();
     private final LoteFrutaDAO loteFrutaDAO = new LoteFrutaDAO();
+    private final EmpleadoDAO empleadoDAO = new EmpleadoDAO();
+
     private final ObservableList<LoteFruta> listaLotes = FXCollections.observableArrayList();
     private final ObservableList<Agricultor> listaAgricultores = FXCollections.observableArrayList();
+    private final ObservableList<Empleado> listaEmpleados = FXCollections.observableArrayList();
 
     @FXML
     public void initialize() {
-        // Configurar Lotes
+        // Lotes
         cmbTipoFruta.setItems(FXCollections.observableArrayList("Manzana", "Pera", "Cereza"));
         cmbTipoFruta.setValue("Manzana");
 
         cmbCalibre.setItems(FXCollections.observableArrayList("XL", "L", "M"));
         cmbCalibre.setValue("XL");
+
+        cmbFiltroEstado.setItems(FXCollections.observableArrayList(
+                "TODOS", EstadoLote.RECEPCIONADO, EstadoLote.EN_PACKING, EstadoLote.FRIGORIFICO, EstadoLote.DESPACHADO));
+        cmbFiltroEstado.setValue("TODOS");
 
         dpFechaIngreso.setValue(LocalDate.now());
         actualizarCamposFruta();
@@ -77,13 +98,25 @@ public class Controller {
         colCosto.setCellValueFactory(data -> new SimpleDoubleProperty(data.getValue().calcularCostoPacking()));
         tblLotes.setItems(listaLotes);
 
-        // Configurar Agricultores
+        // Empresas / Agricultores
         colIdAgr.setCellValueFactory(data -> new SimpleIntegerProperty(data.getValue().getIdAgricultor()));
         colRutAgr.setCellValueFactory(data -> new SimpleStringProperty(data.getValue().getRut()));
         colNombreAgr.setCellValueFactory(data -> new SimpleStringProperty(data.getValue().getNombre()));
         colComunaAgr.setCellValueFactory(data -> new SimpleStringProperty(data.getValue().getComuna()));
         colTelefonoAgr.setCellValueFactory(data -> new SimpleStringProperty(data.getValue().getTelefono()));
         tblAgricultores.setItems(listaAgricultores);
+
+        // Empleados
+        cmbCargoEmp.setItems(FXCollections.observableArrayList("Operario", "Jefe de Packing"));
+        cmbCargoEmp.setValue("Operario");
+        cmbNuevoCargo.setItems(FXCollections.observableArrayList("Operario", "Jefe de Packing"));
+        cmbNuevoCargo.setValue("Jefe de Packing");
+
+        colIdEmp.setCellValueFactory(data -> new SimpleIntegerProperty(data.getValue().getIdEmpleado()));
+        colRutEmp.setCellValueFactory(data -> new SimpleStringProperty(data.getValue().getRut()));
+        colNombreEmp.setCellValueFactory(data -> new SimpleStringProperty(data.getValue().getNombre()));
+        colCargoEmp.setCellValueFactory(data -> new SimpleStringProperty(data.getValue().getCargo()));
+        tblEmpleados.setItems(listaEmpleados);
 
         cargarDatosDesdeBD();
     }
@@ -95,14 +128,29 @@ public class Controller {
             if (!cmbAgricultor.getItems().isEmpty()) {
                 cmbAgricultor.getSelectionModel().selectFirst();
             }
-            listaLotes.setAll(loteFrutaDAO.listarTodos());
-            actualizarResumen();
+            listaEmpleados.setAll(empleadoDAO.listarTodos());
+            filtrarPorEstado();
         } catch (Exception e) {
             mostrarAlerta(Alert.AlertType.ERROR, "Error de Base de Datos", e.getMessage());
         }
     }
 
     // --- ACCIONES DE LOTES ---
+
+    @FXML
+    public void filtrarPorEstado() {
+        try {
+            String filtro = cmbFiltroEstado.getValue();
+            if (filtro == null || "TODOS".equals(filtro)) {
+                listaLotes.setAll(loteFrutaDAO.listarTodos());
+            } else {
+                listaLotes.setAll(loteFrutaDAO.listarPorEstado(filtro));
+            }
+            actualizarResumen();
+        } catch (Exception e) {
+            mostrarAlerta(Alert.AlertType.ERROR, "Error al filtrar", e.getMessage());
+        }
+    }
 
     @FXML
     public void actualizarCamposFruta() {
@@ -186,13 +234,29 @@ public class Controller {
         if (seleccionado.avanzarEstado()) {
             try {
                 loteFrutaDAO.actualizarEstado(seleccionado.getCodigoLote(), seleccionado.getEstado());
-                tblLotes.refresh();
-                actualizarResumen();
+                filtrarPorEstado();
             } catch (Exception e) {
                 mostrarAlerta(Alert.AlertType.ERROR, "Error BD", e.getMessage());
             }
         } else {
             mostrarAlerta(Alert.AlertType.INFORMATION, "Aviso", "El lote ya está DESPACHADO.");
+        }
+    }
+
+    @FXML
+    public void verificarExportacion() {
+        LoteFruta seleccionado = tblLotes.getSelectionModel().getSelectedItem();
+        if (seleccionado == null) {
+            mostrarAlerta(Alert.AlertType.WARNING, "Atención", "Seleccione un lote para verificar.");
+            return;
+        }
+
+        if (seleccionado.cumpleRequisitosExportacion()) {
+            mostrarAlerta(Alert.AlertType.INFORMATION, "Apto para Exportación",
+                    "El lote " + seleccionado.getCodigoLote() + " (" + seleccionado.getTipoFruta() + ") CUMPLE todos los requisitos SAG y de calidad.");
+        } else {
+            mostrarAlerta(Alert.AlertType.WARNING, "No Apto para Exportación",
+                    "El lote " + seleccionado.getCodigoLote() + " NO cumple los requisitos (revise Certificado SAG, kilos mínimos, firmeza o Brix/calibre).");
         }
     }
 
@@ -227,18 +291,7 @@ public class Controller {
         mostrarAlerta(Alert.AlertType.INFORMATION, "Etiqueta de Despacho", seleccionado.generarEtiquetaDespacho());
     }
 
-    // --- ACCIONES DE AGRICULTORES ---
-
-    @FXML
-    public void seleccionarAgricultorTabla() {
-        Agricultor sel = tblAgricultores.getSelectionModel().getSelectedItem();
-        if (sel != null) {
-            txtRutAgr.setText(sel.getRut());
-            txtNombreAgr.setText(sel.getNombre());
-            txtComunaAgr.setText(sel.getComuna());
-            txtTelefonoAgr.setText(sel.getTelefono());
-        }
-    }
+    // --- ACCIONES DE EMPRESAS / AGRICULTORES (SIN EDICIÓN) ---
 
     @FXML
     public void guardarAgricultor() {
@@ -246,8 +299,37 @@ public class Controller {
             Agricultor nuevo = new Agricultor(0, txtRutAgr.getText(), txtNombreAgr.getText(),
                     txtComunaAgr.getText(), txtTelefonoAgr.getText());
             if (agricultorDAO.insertar(nuevo)) {
-                mostrarAlerta(Alert.AlertType.INFORMATION, "Éxito", "Agricultor registrado.");
-                limpiarFormularioAgricultor();
+                mostrarAlerta(Alert.AlertType.INFORMATION, "Éxito", "Empresa productora registrada.");
+                txtRutAgr.clear();
+                txtNombreAgr.clear();
+                txtComunaAgr.clear();
+                txtTelefonoAgr.clear();
+                cargarDatosDesdeBD();
+            }
+        } catch (Exception e) {
+            mostrarAlerta(Alert.AlertType.WARNING, "Validación", e.getMessage());
+        }
+    }
+
+    // --- ACCIONES DE EMPLEADOS (SOLO SE EDITA EL CARGO) ---
+
+    @FXML
+    public void seleccionarEmpleadoTabla() {
+        Empleado sel = tblEmpleados.getSelectionModel().getSelectedItem();
+        if (sel != null) {
+            lblEmpleadoSeleccionado.setText(sel.getNombre() + " (" + sel.getRut() + ") - Cargo actual: " + sel.getCargo());
+            cmbNuevoCargo.setValue(sel.getCargo());
+        }
+    }
+
+    @FXML
+    public void guardarEmpleado() {
+        try {
+            Empleado nuevo = new Empleado(0, txtRutEmp.getText(), txtNombreEmp.getText(), cmbCargoEmp.getValue());
+            if (empleadoDAO.insertar(nuevo)) {
+                mostrarAlerta(Alert.AlertType.INFORMATION, "Éxito", "Empleado registrado correctamente.");
+                txtRutEmp.clear();
+                txtNombreEmp.clear();
                 cargarDatosDesdeBD();
             }
         } catch (Exception e) {
@@ -256,40 +338,25 @@ public class Controller {
     }
 
     @FXML
-    public void actualizarAgricultor() {
-        Agricultor sel = tblAgricultores.getSelectionModel().getSelectedItem();
+    public void actualizarCargoEmpleado() {
+        Empleado sel = tblEmpleados.getSelectionModel().getSelectedItem();
         if (sel == null) {
-            mostrarAlerta(Alert.AlertType.WARNING, "Atención", "Seleccione un agricultor de la tabla para actualizar.");
+            mostrarAlerta(Alert.AlertType.WARNING, "Atención", "Seleccione un empleado de la tabla.");
             return;
         }
+        String nuevoCargo = cmbNuevoCargo.getValue();
         try {
-            Agricultor editado = new Agricultor(sel.getIdAgricultor(), txtRutAgr.getText(), txtNombreAgr.getText(),
-                    txtComunaAgr.getText(), txtTelefonoAgr.getText());
-            if (agricultorDAO.actualizar(editado)) {
-                mostrarAlerta(Alert.AlertType.INFORMATION, "Éxito", "Agricultor actualizado.");
-                limpiarFormularioAgricultor();
+            if (empleadoDAO.cambiarCargo(sel.getIdEmpleado(), nuevoCargo)) {
+                String msg = "Cargo actualizado a " + nuevoCargo + ".";
+                if ("Jefe de Packing".equals(nuevoCargo)) {
+                    msg += "\nSi existía otro Jefe de Packing anterior, fue degradado automáticamente a Operario.";
+                }
+                mostrarAlerta(Alert.AlertType.INFORMATION, "Cargo Actualizado", msg);
+                lblEmpleadoSeleccionado.setText("Seleccione un empleado de la tabla");
                 cargarDatosDesdeBD();
             }
         } catch (Exception e) {
-            mostrarAlerta(Alert.AlertType.WARNING, "Validación", e.getMessage());
-        }
-    }
-
-    @FXML
-    public void eliminarAgricultor() {
-        Agricultor sel = tblAgricultores.getSelectionModel().getSelectedItem();
-        if (sel == null) {
-            mostrarAlerta(Alert.AlertType.WARNING, "Atención", "Seleccione un agricultor para eliminar.");
-            return;
-        }
-        try {
-            if (agricultorDAO.eliminar(sel.getIdAgricultor())) {
-                mostrarAlerta(Alert.AlertType.INFORMATION, "Éxito", "Agricultor eliminado.");
-                limpiarFormularioAgricultor();
-                cargarDatosDesdeBD();
-            }
-        } catch (Exception e) {
-            mostrarAlerta(Alert.AlertType.ERROR, "No se pudo eliminar", "Verifique que el agricultor no tenga lotes asociados.\n" + e.getMessage());
+            mostrarAlerta(Alert.AlertType.ERROR, "Error BD", e.getMessage());
         }
     }
 
@@ -310,13 +377,6 @@ public class Controller {
         txtExtra2Texto.clear();
         chkExtra2.setSelected(false);
         chkSag.setSelected(false);
-    }
-
-    private void limpiarFormularioAgricultor() {
-        txtRutAgr.clear();
-        txtNombreAgr.clear();
-        txtComunaAgr.clear();
-        txtTelefonoAgr.clear();
     }
 
     private void mostrarAlerta(Alert.AlertType tipo, String titulo, String mensaje) {

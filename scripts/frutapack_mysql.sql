@@ -45,7 +45,24 @@ CREATE TABLE lote_fruta (
                             CONSTRAINT ck_lote_calibre CHECK (calibre IN ('XL', 'L', 'M'))
 );
 
-INSERT INTO tipo_fruta (id_tipo, nombre_tipo) VALUES (1, 'Manzana'), (2, 'Pera'), (3, 'Cereza');
+CREATE TABLE empleado (
+                          id_empleado INT          NOT NULL AUTO_INCREMENT,
+                          rut         VARCHAR(12)  NOT NULL,
+                          nombre      VARCHAR(100) NOT NULL,
+                          cargo       VARCHAR(30)  NOT NULL,
+                          CONSTRAINT pk_empleado PRIMARY KEY (id_empleado),
+                          CONSTRAINT uq_empleado_rut UNIQUE (rut),
+                          CONSTRAINT ck_empleado_cargo CHECK (cargo IN ('Jefe de Packing', 'Operario'))
+);
+
+-- =====================================================================
+-- Datos iniciales
+-- =====================================================================
+
+INSERT INTO tipo_fruta (id_tipo, nombre_tipo) VALUES
+                                                  (1, 'Manzana'),
+                                                  (2, 'Pera'),
+                                                  (3, 'Cereza');
 
 INSERT INTO agricultor (rut, nombre, comuna, telefono) VALUES
                                                            ('76123456-7', 'Agrícola Valle del Maipo Ltda.', 'Buin', '987654321'),
@@ -60,3 +77,8 @@ VALUES ('FP-002', '2026-12-12', 2, 2, 3200.00, 'L', 'EN_PACKING', TRUE, 14.50, T
 
 INSERT INTO lote_fruta (codigo_lote, fecha_ingreso, id_tipo, id_agricultor, peso_kg, calibre, estado, certificado_sag, brix_cereza, embalaje_cereza)
 VALUES ('FP-003', '2026-12-14', 3, 3, 1850.00, 'XL', 'FRIGORIFICO', TRUE, 19.20, 'Aéreo');
+
+INSERT INTO empleado (rut, nombre, cargo) VALUES
+                                              ('18456789-2', 'Raúl Soto', 'Jefe de Packing'),
+                                              ('19876543-1', 'Camila Rojas', 'Operario'),
+                                              ('20111222-3', 'Matías Silva', 'Operario');
