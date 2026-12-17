@@ -1,9 +1,5 @@
--- =====================================================================
--- Frutapack - Base de datos relacional normalizada 3FN (MySQL 8)
--- =====================================================================
-
 DROP DATABASE IF EXISTS frutapack;
-CREATE DATABASE frutapack CHARACTER SET utf8mb4 COLLATE utf8mb4_spanish_ci;
+CREATE DATABASE frutapack;
 USE frutapack;
 
 CREATE TABLE tipo_fruta (
@@ -54,10 +50,6 @@ CREATE TABLE empleado (
                           CONSTRAINT uq_empleado_rut UNIQUE (rut),
                           CONSTRAINT ck_empleado_cargo CHECK (cargo IN ('Jefe de Packing', 'Operario'))
 );
-
--- =====================================================================
--- Datos iniciales
--- =====================================================================
 
 INSERT INTO tipo_fruta (id_tipo, nombre_tipo) VALUES
                                                   (1, 'Manzana'),
